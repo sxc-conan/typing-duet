@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; connect-src 'none'; img-src data:; font-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>大弦小弦 · Typing Duet</title>
+<meta name="description" content="打几个字，听一段属于你的旋律。按回车让木琴接着弹，或者在月光下划过四根弦。无需登录。">
+<meta name="theme-color" content="#081d27">
+<meta property="og:title" content="大弦小弦 · Typing Duet">
+<meta property="og:description" content="慢慢敲几个字，再快敲一串。按下回车，听木琴接住你的节奏。">
+<meta property="og:image" content="https://sxc-conan.github.io/typing-duet/preview.png">
+<meta property="og:url" content="https://sxc-conan.github.io/typing-duet/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23081d27'/%3E%3Ccircle cx='21' cy='10' r='6' fill='%23ffd99f'/%3E%3Cpath stroke='%2383e7d9' d='M4 19h24M4 22h24M4 25h24'/%3E%3C/svg%3E"><style>@@CSS@@</style></head>
+<body>
+<main>
+<div id="stage">
+ <canvas id="view" aria-hidden="true"></canvas>
+ <header>
+  <div class="brand"><svg width="28" height="36" viewBox="0 0 32 42" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16 2v8M13 4h6m-7 3h8m-6 2c0 11-10 12-10 21C4 44 28 44 28 30c0-9-10-10-10-21z"/><path d="M13 16v18m3-23v23m3-18v18m-9-2h12m-10-9h8m-7-3h6"/></svg><h1>大弦小弦</h1></div>
+  <div class="tools">
+    <div class="mixSelect" role="group" aria-label="乐器和背景音乐">
+     <label class="mixMenu keyMenu"><span>按键</span><strong id="leadName">电钢琴</strong><select id="lead" aria-label="按键音色">
+       <option value="ep">电钢琴</option><option value="reed">单簧管</option><option value="guitar">吉他</option><option value="ensemble">合奏</option><option value="silk">弦乐</option><option value="pulse">鼓点</option>
+     </select></label>
+     <label class="mixMenu bedMenu"><span>背景</span><strong id="bedName">回奏</strong><select id="bed" aria-label="背景音乐">
+       <option value="codex">回奏</option><option value="strings">弦乐</option><option value="off">关闭</option>
+     </select></label>
+    </div>
+    <button id="sound" aria-label="静音" title="静音"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="soundW" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg></button>
+    <input type="range" min="0" max="100" id="volume" value="74" aria-label="音量">
+    <button id="demo" class="lineBtn"><span>▶</span> 听示范</button>
+    <button class="nativeOnly lineBtn" id="compact">悬浮小窗</button>
+  </div>
+ </header>
+ <div id="nowPlaying"><span id="mode">自由弹奏</span><span id="helper">在下方打字，或在水面上下滑动拨弦。</span></div>
+ <div class="channel" role="group" aria-label="演奏选项">
+   <button id="tone" aria-pressed="true">语气 · 平常</button><button id="flow" type="button" aria-pressed="true" title="让鼓点平稳过渡，停手时轻轻收尾。点按切回逐键弹奏">连奏 · 开</button>
+   <button id="kit" data-v="drum" aria-pressed="true" title="点按开关架子鼓">架子鼓 · 开</button><button id="flute" data-v="wind" aria-pressed="true" title="仅思念时轻响，点按关闭">箫 · 随语气</button>
+ </div>
+ <div id="timbres" aria-label="当前乐器"><span data-v="ep">电钢琴</span><span data-v="reed">单簧管</span><span data-v="guitar">吉他</span><span data-v="pluck">拨弦</span><span data-v="bow">低弦</span><span data-v="wood">木琴</span></div>
+ <div id="backMix"><div id="swell" aria-hidden="true"><i></i><i></i><i></i><i></i></div><label for="bgGain"><span>背景音量</span><span id="bedNow">轻弦乐</span></label><input type="range" id="bgGain" aria-label="背景音量" min="0" max="100" value="58"></div>
+ <div id="hitzone" role="button" tabindex="0" title="点一下拨弦，上下划过可连拨" aria-label="点按或上下滑动拨弦，也可以按上、下方向键拨弦"></div>
+ <div id="legend"><span class="me">你的按键</span><span class="accomp" id="bgLabel">轻弦乐</span><span class="them" id="partner">木琴回奏</span></div>
+</div>
+<div id="console">
+ <div class="ctrl" id="standalone">
+   <div class="typewrap"><input id="type" type="text" inputmode="text" autocomplete="off" placeholder="在这里打字，按回车听它接着弹" autocorrect="off" spellcheck="false" aria-label="在这里打字，按回车听回奏"><button id="erase" title="清空" aria-label="清空">×</button></div>
+   <button id="go" class="filled">听回奏 <span>↵</span></button>
+ </div>
+ <div class="ctrl nativeOnly" id="connection">
+  <div class="session"><div class="sessionName">选定的 Codex 会话</div><span id="liveState">等待输入</span></div>
+  <button id="stopLive" class="lineBtn">暂停合奏</button>
+ </div>
+ <div id="miniNote"><span id="miniText">当前会话</span><button type="button" id="chordMini" class="chord" aria-pressed="true" aria-label="和弦开关"><i></i><span>和弦 · 开</span></button><button id="hear" class="listen">试回奏</button><button id="miniReplay" title="重听最近一次弹奏" disabled>↺ 重听</button><button id="miniStop">暂停</button></div><button id="grant" hidden>前台打字需要 Mac 辅助功能权限。打开设置</button>
+ <div class="panel">
+  <div class="trackhead"><span id="rTitle">你的节奏</span><span id="rNote">上下看音高，左右看节奏</span><button type="button" id="chord" class="chord" aria-pressed="true" aria-label="和弦开关"><i></i><span>和弦 · 开</span></button><button id="hearLarge" class="listen">试回奏</button><button id="replay" disabled title="重听刚才的一问一答">↺　重听</button></div>
+  <div class="roll"><div class="labels"><span class="me">你</span><span class="them" id="partnerShort">回奏</span></div><canvas id="timeline" aria-label="上下代表音高，左右代表时间"></canvas></div>
+ </div>
+ <footer>
+  <span id="info">仅在本页发声，输入内容不会发送。</span>
+  <nav aria-label="GitHub"><a href="https://github.com/sxc-conan/typing-duet" target="_blank" rel="noopener noreferrer" aria-label="到 GitHub 点亮星标">☆ GitHub Star</a><a href="https://github.com/sxc-conan/typing-duet/issues/new?template=feedback.md" target="_blank" rel="noopener noreferrer">提建议 ↗</a></nav>
+  <button id="clear">清空</button><button class="nativeOnly" id="switch">自由弹奏</button><button id="help">演奏说明</button>
+ </footer>
+</div>
+</main>
+<div id="about" hidden>
+ <article><button id="close" aria-label="关闭">×</button><h3>试着这样弹</h3>
+ <p>在水面上点一下就能拨弦。上下划过几根弦，听一串音。越靠右音越高。</p>
+ <p>「按键」可以选电钢琴或单簧管。电钢琴让每个音自然延长，单簧管把相邻的音连起来。「吉他」用指弹起句，连续敲字时底鼓、军鼓和踩镲才加入。切到「合奏」听吉他和拨弦一起弹。「弦乐」没有鼓和箫。「鼓点」突出架子鼓。用删除键轻轻收住上个音，空格选字不另起音。</p>
+ <p id="bedHelp">「背景」可以选上次回奏、弦乐或关闭。蓝色滑杆只调背景音量，水面蓝线随背景起伏。试着慢敲几下、快敲一串，再留半拍。</p>
+ <p>「连奏」开启时，前三下带起伴奏，主音仍在按下时响。手速变化时，鼓点逐渐变速。短暂停手时会接完一拍，随后自然停下。关掉「连奏」可恢复逐键弹奏。同一段按「重听」就能对比。</p><p>「和弦」随连奏一起响。连续敲几下，听吉他从低音往上轻扫。它会参考你最近弹的音来换和弦，停手时回到安稳的结尾。按钮显示正在响的和弦名。关掉和弦再点「重听」，就能用同一段比较。</p><p id="why">按回车后，木琴从你的尾音接起，箫在结尾拉长余音。回奏中再敲，木琴会轻下来让你接上。</p>
+ <p>金色是你，青色是回奏。上下看音高，左右看节奏。两行从各自的第一个音算起。可在发送前重听，最近一段只在内存里保留最多 18 秒的乐音，不保存原文或录音。切换音色后可用同一段对比。</p>
+ <p>点「语气」可开关。只在当前设备上根据短句和否定词估计语气，可能猜错。打字快慢仍由你控制。着急时缩短回奏，忙碌时多一点鼓，轻快时木琴跳动，轻松时吉他余音更长。开启箫时，只在思念时用一声很轻的箫收尾。点「箫」或「架子鼓」可单独关闭。</p><p id="privacy">这里没有连接聊天窗口。回奏由本页根据你的弹奏生成，没有循环伴奏，关闭页面即清空。</p>
+ </article>
+</div>
+<script>
+const nativeMac=!!window.webkit?.messageHandlers?.rain;
+if(nativeMac)document.body.classList.add('mac','linked');
+@@ENGINE@@
+@@PAINT@@
+@@UI@@
+</script></body></html>
